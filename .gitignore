@@ -6,3 +6,15 @@ EECS6111_Project/
 
 # papers are kept locally, only readings/README.md is tracked
 readings/*.pdf
+
+# OS and LaTeX build files
+.DS_Store
+slides/*.aux
+slides/*.fdb_latexmk
+slides/*.fls
+slides/*.log
+slides/*.nav
+slides/*.out
+slides/*.snm
+slides/*.toc
+slides/*.synctex.gz

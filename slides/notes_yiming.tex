@@ -1,0 +1,171 @@
+% Speaker notes for Yiming's part (slides 12-22): the script only. Not shown to the audience.
+% Compile:  pdflatex notes_yiming.tex
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[scaled=0.95]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage[margin=20mm,top=16mm,bottom=18mm]{geometry}
+\usepackage{amsmath,xcolor,enumitem,fancyhdr}
+
+\definecolor{navy}{HTML}{0B2545}
+\definecolor{gray}{HTML}{555555}
+
+\setlength{\parindent}{0pt}
+\linespread{1.15}
+\pagestyle{fancy}\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[L]{\small\color{gray}Speaker notes, slides 12--22}
+\fancyfoot[R]{\small\color{gray}\thepage}
+
+% \begin{slide}{number}{title} ... one \item per click
+\newenvironment{slide}[2]{%
+  \par\vspace{9pt}\begin{minipage}{\linewidth}
+  {\color{navy}\bfseries\large Slide #1\quad #2}\par
+  \vspace{-4pt}{\color{navy}\rule{\linewidth}{0.6pt}}\par\vspace{1pt}
+  \begin{enumerate}[label={\color{navy}\bfseries\arabic*},leftmargin=1.6em,itemsep=3pt,topsep=2pt,parsep=0pt]}
+  {\end{enumerate}\end{minipage}\par}
+
+\begin{document}
+
+{\color{navy}\bfseries\LARGE Speaker notes: slides 12--22}\par\vspace{2pt}
+{\color{gray}Online Scheduling of Batch Jobs with Declared Time Limits \ --- \ the numbers are the clicks on each slide}\par
+
+\begin{slide}{12}{Example: four jobs, one machine}
+  \item Thanks, Tianpei. Let me start with a small example. One machine, four jobs, all arriving at time zero.
+        This column is all the scheduler sees: the limits. The true times are hidden.
+  \item Look at jobs 1 and 4. Both ask for 8. To the scheduler they look the same.
+  \item Now the true times. Job 1 really needs 8. Job 4 needs only 2.
+        That is a factor of 4, the largest error that $\lambda = 4$ allows. Keep an eye on job 4.
+\end{slide}
+
+\begin{slide}{13}{Example: three schedules}
+  \item Here are three schedules for these jobs. First come, first served ignores all information.
+        The jobs finish at 8, 9, 13 and 15. Our cost is the sum of these: the total completion time is 45.
+  \item Shortest limit first uses the limits. The total is 34, clearly better.
+        But job 4 has limit 8, so it goes last.
+  \item Opt knows the true times. It runs job 4 second, and the total is 26.
+        In other words, a job now finishes at time 6.5 on average, instead of 11 with first come, first served.
+  \item So first come, first served is 1.73 times Opt, and shortest limit first is 1.31 times Opt.
+        So using the limits helps, but a problem remains. Job 4 looks long, so it still runs last.
+\end{slide}
+
+\begin{slide}{14}{Why is Opt simple here?}
+  \item Why was Opt so easy to find here? Because Opt knows the true running times.
+  \item Here all jobs arrive at time zero. Then the best order is shortest first.
+        A job at the front delays everyone behind it, so short jobs go first. Sorting is enough.
+        In our example Opt sorts the true times: 1, 2, 4, 8.
+  \item The online algorithm can sort too, but only by the limits. And a limit can be wrong by a factor $\lambda$.
+        In our example the limits are 2, 4, 8, 8. The two 8s are jobs 1 and 4. Which one goes first? We cannot know.
+  \item One remark. When jobs arrive over time, computing Opt is NP-hard, as for bin packing.
+        That is not a problem for us. Opt is only the benchmark in the competitive ratio. We never run it.
+\end{slide}
+
+\begin{slide}{15}{Known algorithms: what do they use?}
+  \item Tianpei showed the closest papers. Here is the same picture from another side: what does each algorithm use?
+        Real clusters mostly run first come, first served, which uses nothing. Shortest limit first uses the limits.
+        Both have an unbounded competitive ratio. I will show why in two slides.
+  \item If the true times are known, the answer is delayed SPT: shortest job first, but wait a little before starting a long job.
+        It is 2-competitive on one machine, and no online algorithm can do better.
+        It is still not Opt, because it does not know which jobs will arrive later.
+  \item With no information at all, Round Robin is also 2-competitive, but it needs preemption.
+        Without preemption and without information, no algorithm has a constant ratio.
+  \item Our setting is in between: no preemption, and partial information, the limits.
+        The question mark is what we want to fill in, as a function of $\lambda$.
+\end{slide}
+
+\begin{slide}{16}{Lower bound: jobs that look the same}
+  \item First, a known lower bound. All jobs arrive at time zero with the same limit, here 4.
+        Long jobs need the full 4. Short jobs need only 1, that is, one over $\lambda$ of the limit.
+        The algorithm cannot tell them apart.
+  \item The algorithm must pick some order. The adversary then says: the jobs you started first are the long ones.
+        So the two long jobs run first, and the total completion time is 54.
+  \item Opt runs the short jobs first and gets 30. So the ratio here is 1.8.
+  \item This instance is small. With more jobs, and about $\sqrt{\lambda}$ short jobs for each long one,
+        the ratio tends to $\sqrt{\lambda}$, which is 2 here.
+        So no deterministic algorithm is better than $\sqrt{\lambda}$-competitive.
+        This is a recent result by Ayalon and Cohen, for jobs that all arrive at time zero.
+        It carries over to our setting, because that is a special case of ours.
+\end{slide}
+
+\begin{slide}{17}{Starting at once can be very bad}
+  \item Second observation. Suppose the algorithm never idles: when the machine is free and a job is waiting, it starts the job.
+        A long job arrives at time zero, so it starts.
+  \item Just after that, four short jobs arrive. There is no preemption, so they all wait behind the long job.
+        The total is 50.
+  \item Opt waits a moment and runs the short jobs first. Its total is about 22. So the ratio is about 2.3.
+  \item And this is only a small example. If we make the long job longer and add more short jobs, the ratio grows without bound.
+        So every rule that never idles has an unbounded competitive ratio.
+  \item This covers first come, first served and shortest limit first.
+        And it holds even if the true times are known: the problem here is the future, not the hidden times.
+        So a good algorithm must sometimes wait on purpose.
+\end{slide}
+
+\begin{slide}{18}{Idea: wait, but not too long}
+  \item Our rule: take the waiting job with the smallest limit, but start it only when the current time is at least $\alpha$ times its limit.
+        $\alpha$ is a number between 0 and 1 that we choose.
+        For example, with $\alpha$ one half, a job with limit 8 starts at time 4 or later.
+  \item This is the ski rental idea. Waiting is renting. Starting a job is buying, because we cannot undo it.
+        We commit only when the time already spent is comparable to the commitment.
+  \item How to choose $\alpha$? The table shows how many times worse than Opt we can be.
+        With $\alpha = 1$ we wait for the full limit. If the job is really short, that is a long wait:
+        we are $1+\lambda$ times worse than Opt.
+        If the job is really long, it blocks the others. But it runs for at most its limit,
+        and that much time has already passed. So the others are only 2 times worse.
+  \item With $\alpha = 1/\lambda$ it is the other way around. A short job is only 2 times worse.
+        But a long job that we started this early blocks the others, and they are $1+\lambda$ times worse.
+  \item One factor grows with $\alpha$, the other shrinks. The worst case is the larger of the two,
+        so the best $\alpha$ is where they are equal. That is $\alpha = 1/\sqrt{\lambda}$, and both factors are $1+\sqrt{\lambda}$.
+  \item Our conjecture: with this $\alpha$, the rule is $(1+\sqrt{\lambda})$-competitive.
+        For $\lambda = 1$ this gives 2, which is the known optimal result for exact times.
+        And when all jobs arrive at time zero, the known answer is $\sqrt{\lambda}$.
+        So our conjecture says: online arrivals cost one more.
+\end{slide}
+
+\begin{slide}{19}{Experiment: the worst ratio we found}
+  \item We tested this in a simulator, on one machine. Each curve is one value of $\lambda$.
+        The x-axis is the threshold $\alpha$, from 1 on the left to $1/\lambda$ on the right.
+        On the left we wait longer. On the right we start earlier.
+        The y-axis is the worst ratio we found, over adversarial inputs, like the two I just showed, and random inputs,
+        compared with the exact optimum.
+        The y-axis is logarithmic, so that all four curves are visible.
+  \item Every curve has its minimum at $\alpha = 1/\sqrt{\lambda}$.
+        The value there is exactly $1+\sqrt{\lambda}$: 3, 5, 9 and 17. At both ends the ratio is about $\lambda$.
+  \item But an experiment is not an upper bound. It only says that we did not find a worse input.
+        The proof is in progress.
+\end{slide}
+
+\begin{slide}{20}{Next step: machines are not the same}
+  \item As a next step, we can consider machines that are not the same. So far all machines were identical.
+        Real clusters mix machines: CPU and GPU nodes, old and new instance types.
+  \item Some jobs, like job A, run equally fast everywhere.
+  \item Others, like job B, are much faster on a GPU. Here, 8 times.
+  \item In the model, every job has a size, and the running time is the size divided by the speed.
+        Job B has size 8. On the CPU the speed is 1, so it takes 8. On the GPU the speed is 8, so it takes 1.
+  \item The speed of each job on each machine is known, for example from the type of the job.
+        The size is still hidden, as before.
+\end{slide}
+
+\begin{slide}{21}{A new decision: which machine?}
+  \item This adds a new decision. A new job arrives at time 1. The fast machine is busy.
+        We know only the limit of the job on it, so it becomes free somewhere between time 3 and time 9.
+  \item Option one: start on the slow machine now. There the job takes 6, so it is done at time 7.
+  \item Option two: wait for the fast machine. There the job takes only 1.5.
+        If the fast machine is free at time 3, we are done at 4.5. If it is free only at 9, we are done at 10.5.
+  \item So: the slow machine now, or the fast one later?
+  \item Before, we decided when to start. Now we also decide where.
+        How the speeds change the competitive ratio is an open question for us.
+\end{slide}
+
+\begin{slide}{22}{Summary}
+  \item To summarize. We schedule jobs online, knowing only their time limits, and we minimize the total completion time.
+  \item This is how real clusters work, and the limits are weak hints.
+  \item So far: our rule starts a job only at time its limit over $\sqrt{\lambda}$.
+        In experiments its worst ratio is $1+\sqrt{\lambda}$, against a known lower bound of $\sqrt{\lambda}$. We do not have a proof yet.
+  \item As a next step, we want the proof. After that, we can consider machines with different speeds.
+  \item Further ahead, we want to try a dynamic $\alpha$, instead of the fixed $1/\sqrt{\lambda}$:
+        wait less in some situations, and more in others.
+        If $\alpha$ stays within a constant factor of $1/\sqrt{\lambda}$, the worst case changes only by that factor.
+        Thank you. We are happy to take questions.
+\end{slide}
+
+\end{document}
