@@ -1,6 +1,8 @@
 # Multi-Machine Competitiveness of `StaggeredDelayedSLF("half:1")`
 
-> **Status:** Complete elementary proof (2026-11-25), verified numerically against adversarial families in `sched_sim/multi_sweep.py` and `tests/test_multi_sweep.py`.
+> **In short.** On $m \ge 2$ machines, let half of the machines never wait and the other half wait until the clock reaches $u_j$. This rule does not need to know $\lambda$, and its total completion time is at most $6\sqrt{\lambda} - 1$ times OPT for even $m$ (below $8.45\sqrt{\lambda}$ for odd $m$).
+>
+> **Status:** proof written 2026-11-25 (by Gemini); every lemma checked step by step and on 3000 random instances with exact OPT on 2026-11-26. Not reviewed by anyone else. Start with `results_summary.md`: it explains this result and the uniform rule in simple terms.
 
 ## 1. Main Result
 
@@ -38,7 +40,7 @@ $$
 \end{cases}
 $$
 
-This matches the universal $\Omega(\sqrt{\lambda})$ deterministic lower bound (from `m_batch`) up to a small constant factor, and explains empirically why `Stag(half:1)` outperforms `Uniform(1/sqrt)` on traps, bursts, and random instances while avoiding the $O(m)$ / $O(m\sqrt{\lambda})$ blow-ups of unbalanced splits like `cautious1:1` ($c = 1$) or `greedy1:1` ($g = 1$).
+This matches the $\sqrt{\lambda}$ lower bound for every deterministic algorithm and every fixed $m$ (Ayalon and Cohen, arXiv:2610.32197, 2026) up to a small constant factor, and explains empirically why `Stag(half:1)` outperforms `Uniform(1/sqrt)` on traps, bursts, and random instances while avoiding the $O(m)$ / $O(m\sqrt{\lambda})$ blow-ups of unbalanced splits like `cautious1:1` ($c = 1$) or `greedy1:1` ($g = 1$).
 
 ---
 
@@ -267,10 +269,10 @@ Each structural term in Theorem 1 corresponds to a concrete adversarial family i
 | `overest_lock` | Lock $g$ greedy machines for $\lambda$, inject $k \approx \sqrt{2gm\lambda}$ jobs ($u=\lambda, p=1$) | $1 + \sqrt{\frac{m}{2g}}\sqrt{\lambda}$ | $1 + \sqrt{\lambda}$ | $1 + \sqrt{\frac{m}{2(m-1)}}\sqrt{\lambda}$ | $1 + \sqrt{\frac{m\lambda}{2}}$ |
 | `trap_batch` | Lock $g$ greedy machines for batch duration, inject adaptive same-limit batch on $c$ cautious machines | $\frac{m}{c}\sqrt{\lambda}$ | $2\sqrt{\lambda}$ | $m\sqrt{\lambda}$ | $\frac{m}{m-1}\sqrt{\lambda}$ |
 
-This shows that **every factor in Theorem 1 is qualitatively tight**:
+This shows that each term of Theorem 1 is reached by some family, for some split:
 - Leaving $c = O(1)$ cautious machines (`cautious1:1`) suffers $\Omega(m)$ on `burst_kt` and $\Omega(m\sqrt{\lambda})$ on `trap_batch`.
 - Leaving $g = O(1)$ greedy machines (`greedy1:1`) suffers $\Omega(\sqrt{m\lambda})$ on `overest_lock`.
-- The balanced split `half:1` ($g = \lfloor m/2 \rfloor, c = \lceil m/2 \rceil$) is the unique regime (up to constants) whose competitive ratio stays $O(\sqrt{\lambda})$ **uniformly in $m$**.
+- The balanced split `half:1` ($g = \lfloor m/2 \rfloor, c = \lceil m/2 \rceil$) keeps the proved bound $O(\sqrt{\lambda})$ **uniformly in $m$**. Other splits are not ruled out: at $m = 4$, `Stag(lin:1)` (four different thresholds, not covered by Theorem 1) has a smaller worst ratio in the sweep (18.51 vs 27.19). The ratios in the table above are for the families shown, not proved lower bounds for each split.
 
 ### Empirical Verification (`results/20261125-220833-multi-sweep/multi_sweep.csv`, $\lambda = 256$, $\sqrt{\lambda} = 16$)
 
@@ -298,6 +300,6 @@ Key empirical takeaways:
 
 1. **Constant factor gap ($2\sqrt{\lambda}$ vs $6\sqrt{\lambda} - 1$ for even $m$):**
    The hardest adversary found so far for `Stag(half:1)` is `trap_batch` at $\approx 2\sqrt{\lambda}$, while Corollary 1 proves $6\sqrt{\lambda} - 1$. Two places where the constant could potentially be tightened:
-   - In Lemma 3, whether $\mathrm{SLF}_1(\mathcal{J}) / \mathrm{SPT}_1(\mathcal{J})$ is actually $\le \sqrt{\lambda}$ (rather than $2\sqrt{\lambda} - 1$) for non-decreasing limits $u_1 \le \dots \le u_n$. (If true, $6\sqrt{\lambda} - 1$ immediately drops to $4\sqrt{\lambda} - 1$ for even $m$.)
+   - In Lemma 3, $\mathrm{SLF}_1(\mathcal{J}) \le \sqrt{\lambda}\,\mathrm{SPT}_1(\mathcal{J})$ is already known: it is Theorem 1.2 of Ayalon and Cohen (arXiv:2610.32197) with unit weights. With it, $6\sqrt{\lambda} - 1$ drops to $4\sqrt{\lambda} + 1$ for even $m$.
    - Whether the carry-in term ($2\sqrt{\lambda}$) and the SLF-preceding term ($4\sqrt{\lambda}$) can be charged jointly against $\mathrm{OPT}$ rather than summed separately.
 2. **Odd $m = 3$:** `half:1` uses $(g, c) = (1, 2)$, giving ratio $\le (6 + \sqrt{6})\sqrt{\lambda} - 2$. Checking whether $(g, c) = (2, 1)$ vs $(1, 2)$ behaves differently on `trap_batch` vs `overest_lock` is directly visible in the $m = 3$ sweep.
