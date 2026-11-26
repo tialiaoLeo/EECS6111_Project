@@ -4,7 +4,16 @@ identical workers (docs/problem_definition.md), and the earlier heterogeneous-sp
 from .model import Instance, Job, JobView, Schedule, limit_instance, lower_bound_instance, random_instance
 from .offline import offline_opt, opt_lower_bound
 from .policies import (
-    FCFS, SLF, Delayed, DelayedSLF, OldestFastest, Policy, RandomIdle, SpeedThreshold, make_policy,
+    FCFS,
+    SLF,
+    Delayed,
+    DelayedSLF,
+    OldestFastest,
+    Policy,
+    RandomIdle,
+    SpeedThreshold,
+    StaggeredDelayedSLF,
+    make_policy,
 )
 from .simulator import simulate
 from .traces import read_swf, trace_instance
@@ -27,6 +36,7 @@ __all__ = [
     "SpeedThreshold",
     "SLF",
     "DelayedSLF",
+    "StaggeredDelayedSLF",
     "make_policy",
     "simulate",
     "read_swf",

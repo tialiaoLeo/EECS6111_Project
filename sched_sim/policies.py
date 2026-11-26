@@ -195,6 +195,128 @@ class DelayedSLF(Policy):
         return min(future) if future else None
 
 
+def _parse_alpha_token(token: str, ctx: Context) -> float:
+    tok = token.strip().lower()
+    if tok in ("sqrt", "invsqrt"):
+        return ctx.lam ** -0.5
+    if tok == "invlam":
+        return 1.0 / ctx.lam
+    return float(tok)
+
+
+def resolve_staggered_alphas(spec: str | list[float] | tuple[float, ...], ctx: Context) -> tuple[float, ...]:
+    """Resolve per-worker waiting thresholds (alpha_0, ..., alpha_{m-1}) for StaggeredDelayedSLF.
+
+    Supported specs:
+    - sequence of m floats (or 1 float broadcast to m);
+    - comma-separated floats/tokens, e.g. '0,1' or '0,sqrt';
+    - 'half[:hi]': floor(m/2) greedy workers (0) and ceil(m/2) cautious workers (hi, default 1);
+    - 'linear[:hi]': m linearly spaced thresholds from 0 to hi (default 1);
+    - 'cautious1[:hi]': m-1 greedy workers (0) and 1 cautious worker (hi, default 1);
+    - 'greedy1[:hi]': 1 greedy worker (0) and m-1 cautious workers (hi, default 1).
+    """
+    m = ctx.m
+    if not isinstance(spec, str):
+        vals = tuple(float(x) for x in spec)
+        if len(vals) == 1:
+            vals = vals * m
+        if len(vals) != m:
+            raise ValueError(f"expected {m} thresholds for m={m} workers, got {len(vals)}")
+        if any(v < 0 for v in vals):
+            raise ValueError("thresholds must be non-negative")
+        return vals
+
+    s = spec.strip()
+    if "," in s:
+        vals = tuple(_parse_alpha_token(tok, ctx) for tok in s.split(","))
+        if len(vals) != m:
+            raise ValueError(f"expected {m} thresholds for m={m} workers, got {len(vals)} from {spec!r}")
+        if any(v < 0 for v in vals):
+            raise ValueError("thresholds must be non-negative")
+        return vals
+
+    mode, _, hi_tok = s.partition(":")
+    key = mode.strip().lower()
+    hi = _parse_alpha_token(hi_tok, ctx) if hi_tok else 1.0
+    if hi < 0:
+        raise ValueError("threshold must be non-negative")
+
+    if key == "half":
+        n_greedy = m // 2
+        return (0.0,) * n_greedy + (hi,) * (m - n_greedy)
+    if key == "linear":
+        if m == 1:
+            return (hi,)
+        return tuple(hi * i / (m - 1) for i in range(m))
+    if key == "cautious1":
+        if m == 1:
+            return (hi,)
+        return (0.0,) * (m - 1) + (hi,)
+    if key == "greedy1":
+        if m == 1:
+            return (hi,)
+        return (0.0,) + (hi,) * (m - 1)
+    # Fall back to a single threshold token broadcast to all workers.
+    val = _parse_alpha_token(s, ctx)
+    if val < 0:
+        raise ValueError("threshold must be non-negative")
+    return (val,) * m
+
+
+class StaggeredDelayedSLF(Policy):
+    """Per-worker threshold DelayedSLF for identical parallel machines.
+
+    Worker i may start job j only once now >= alpha_i * u_j. Idle workers are matched from strictest
+    (largest alpha_i) to most permissive (smallest alpha_i), each taking the eligible waiting job
+    with the smallest declared limit u_j. This preserves SLF priority while maximizing starts.
+    """
+
+    def __init__(self, alphas: str | list[float] | tuple[float, ...] = "half:1", label: str | None = None):
+        self.alphas_spec = alphas
+        self.label = label
+        self.alphas: tuple[float, ...] = ()
+        self._pos_alphas: tuple[float, ...] = ()
+
+    @property
+    def name(self) -> str:
+        if self.label:
+            return self.label
+        if isinstance(self.alphas_spec, str):
+            return f"Staggered({self.alphas_spec})"
+        fmt = ",".join(f"{a:g}" for a in self.alphas_spec)
+        return f"Staggered({fmt})"
+
+    def reset(self, ctx: Context, seed: int | None = None) -> None:
+        super().reset(ctx, seed)
+        self.alphas = resolve_staggered_alphas(self.alphas_spec, ctx)
+        self._pos_alphas = tuple(sorted({a for a in self.alphas if a > 0.0}))
+
+    def decide(self, now, waiting, idle):
+        if not waiting or not idle:
+            return []
+        remaining = sorted(waiting, key=lambda v: (_limit(v), v.release, v.id))
+        # Strictest idle workers choose first so permissive workers do not take easy jobs that a
+        # strict worker could handle.
+        workers = sorted(idle, key=lambda i: (-self.alphas[i], i))
+        out: list[tuple[int, int]] = []
+        for worker in workers:
+            if not remaining:
+                break
+            alpha = self.alphas[worker]
+            # Since `remaining` is sorted by limit u_j, if the smallest limit is ineligible,
+            # no job in `remaining` is eligible on this worker.
+            if alpha * _limit(remaining[0]) <= now + EPS:
+                job = remaining.pop(0)
+                out.append((job.id, worker))
+        return out
+
+    def next_wakeup(self, now, waiting):
+        if not waiting or not self._pos_alphas:
+            return None
+        future = [a * _limit(v) for v in waiting for a in self._pos_alphas if a * _limit(v) > now + EPS]
+        return min(future) if future else None
+
+
 TAU_RULES = {
     "0": lambda c: 0.0,
     "p_min": lambda c: c.p_min,
@@ -233,6 +355,8 @@ def make_policy(spec: str) -> Policy:
         return SLF()
     if key == "delayedslf":
         return DelayedSLF(float(arg or 1.0))
+    if key in ("staggered", "staggereddelayedslf"):
+        return StaggeredDelayedSLF(arg or "half:1")
     raise ValueError(f"unknown policy {spec!r}")
 
 
