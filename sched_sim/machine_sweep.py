@@ -116,6 +116,26 @@ def overest(policy: Policy, m: int, lam: float) -> Instance | None:
     return _instance(rows, m, lam, "overest", opt=exact_two_size_trap_opt(m, g, lam, EPS_ARRIVAL, k))
 
 
+def wait_or_block(policy: Policy, lam: float, k: int = 2000) -> tuple[float, float]:
+    """Theorem 7 adversary on one machine. Returns (ratio forced, start time S of the probe job).
+
+    A job with u = lam arrives at 0 and the policy starts it at S. Either it is short (p = 1, no
+    other jobs: ratio 1 + S), or it is long (p = lam) and k tiny jobs (u = p = delta) arrive just
+    after S: they wait until S + lam, while OPT runs them first (ratio about 1 + lam / S).
+    """
+    s = simulate(_instance([(0.0, lam, lam)], 1, lam, "wait_probe"), policy)
+    start = s.assignments[0].start
+    short = _instance([(0.0, 1.0, lam)], 1, lam, "wait", opt=1.0)
+    best = simulate(short, policy).total_completion
+    t = start + EPS_ARRIVAL
+    if t < lam:
+        delta = 1.0 / k**2
+        rows = [(0.0, lam, lam)] + [(t, delta, delta)] * k
+        inst = _instance(rows, 1, lam, "block_one", opt=delta * exact_two_size_trap_opt(1, 1, lam / delta, t / delta, k))
+        best = max(best, simulate(inst, policy).total_completion / inst.meta["opt"])
+    return best, start
+
+
 FAMILIES = {
     "batch": batch,
     "short_trap": short_trap,

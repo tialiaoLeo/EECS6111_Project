@@ -5,7 +5,7 @@ import math
 import numpy as np
 import pytest
 
-from sched_sim import DelayedSLF, StaggeredDelayedSLF, limit_instance, offline_opt, simulate
+from sched_sim import SLF, DelayedSLF, StaggeredDelayedSLF, limit_instance, offline_opt, simulate
 from sched_sim.machine_sweep import (
     batch,
     block,
@@ -18,7 +18,9 @@ from sched_sim.machine_sweep import (
     slf_cost,
     spt_cost,
     two_level_ratio,
+    wait_or_block,
 )
+from sched_sim.worst_search import rule1_ratio, search
 
 # --------------------------------------------------------------------------- Lemma 2: SLF <= sqrt(lam) * SPT
 
@@ -145,3 +147,32 @@ def test_sweep_ratios_stay_below_proved_upper_bounds():
         assert r["proved_lower"] <= r["proved_upper"]
     lo, hi = proved_bounds("Rule2(half)", 4, 16.0)
     assert (lo, hi) == pytest.approx((8.0, 17.0))
+
+
+# --------------------------------------------------------------------------- Theorem 7 and the search
+
+
+@pytest.mark.parametrize("lam", [4.0, 16.0, 64.0])
+@pytest.mark.parametrize("alpha", [0.0, 0.01, 0.125, 0.25, 0.5, 1.0, 2.0])
+def test_one_machine_adversary_forces_one_plus_sqrt_lam(lam, alpha):
+    policy = SLF() if alpha == 0.0 else DelayedSLF(alpha)
+    r, start = wait_or_block(policy, lam)
+    assert start == pytest.approx(alpha * lam)
+    assert r >= 0.98 * (1 + math.sqrt(lam))
+    if alpha > 0:
+        assert r >= 0.98 * max(1 + alpha * lam, min(1 + lam, 1 + 1 / alpha))
+
+
+def test_rule1_meets_the_one_machine_lower_bound_exactly():
+    for lam in (4.0, 16.0, 64.0):
+        r, _ = wait_or_block(DelayedSLF(lam ** -0.5), lam)
+        assert r == pytest.approx(1 + math.sqrt(lam), rel=1e-3)
+
+
+def test_worst_search_stays_in_proved_band():
+    lam = 16.0
+    assert rule1_ratio([(0.0, lam, 1.0)], 2, lam) == pytest.approx(1 + math.sqrt(lam))
+    for m in (1, 2):
+        best, rows = search(m, lam, restarts=3, steps=40, max_n=5, seed=m)
+        assert 1.0 <= best <= 1 + 2 * math.sqrt(lam) + 1e-9
+        assert rule1_ratio(rows, m, lam) == pytest.approx(best)
