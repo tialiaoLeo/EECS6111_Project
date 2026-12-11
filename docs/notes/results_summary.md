@@ -20,6 +20,11 @@ exact OPT each. Nobody outside the project has reviewed them yet.*
 
 So both rules are within a small constant factor of the best possible ratio.
 
+The first row is a **lower** bound (no algorithm does better); the other bounds are **upper** bounds
+(the rule never does worse). Fact B below is now proved, and the dependence on the number of machines
+$m$ is worked out, in `multi_machine_ratio.md`: the best ratio is between $\sqrt{\lambda}$ and
+$1 + 2\sqrt{\lambda}$ for every $m$, and Rule 1's ratio is at least $1 + \sqrt{\lambda}$ for every $m$.
+
 Both rules use the same order: among the jobs that are allowed to start, a free machine takes
 the one with the **smallest limit**. They differ only in when a job is allowed to start.
 
@@ -28,8 +33,8 @@ Both proofs use two facts about OPT:
 - **Fact A.** $\mathrm{OPT} \ge \sum_j (r_j + p_j)$. No job can finish before $r_j + p_j$.
 - **Fact B.** Run all jobs in limit order on one machine, as if they all arrived at time 0.
   The cost is at most $\sqrt{\lambda}\cdot m \cdot \mathrm{OPT}$.
-  (Limit order costs at most $\sqrt{\lambda}$ times the best order: Ayalon and Cohen. The best
-  order on one machine costs at most $m$ times OPT.)
+  (Limit order costs at most $\sqrt{\lambda}$ times the best order: Ayalon and Cohen, and Lemma 2 of
+  `multi_machine_ratio.md`. The best order on one machine costs at most $m$ times OPT.)
 
 ---
 
