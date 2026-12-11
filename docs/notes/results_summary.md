@@ -44,30 +44,33 @@ Both proofs use two facts about OPT:
 (The clock, not the time the job has waited. A job that arrives late may start at once.)
 Example: $\lambda = 4$. A job with limit 8 may start at time 4 or later.
 
-**Result.** $\mathrm{ALG} \le (1 + 2\sqrt{\lambda})\,\mathrm{OPT}$, on any number of machines.
+**Result.** $\mathrm{ALG} \le (1 + 2\sqrt{\lambda}) \mathrm{OPT}$, on any number of machines.
 
 **Why.** Write $\alpha = 1/\sqrt{\lambda}$. Cut the waiting of job $j$ at the time
-$T_j = \max\big(\alpha u_j,\ (1 + 1/\alpha)\, r_j\big)$.
+$T_j = \max\big(\alpha u_j,\ (1 + 1/\alpha)  r_j\big)$.
 
 *Before $T_j$.* This part is cheap: $T_j + p_j \le (1 + \sqrt{\lambda})(r_j + p_j)$.
 
 - If $T_j = \alpha u_j$: the job waits for its threshold, at most
-  $\alpha \lambda\, p_j = \sqrt{\lambda}\, p_j$. ("A short job waits too long.")
-- If $T_j = (1 + 1/\alpha)\, r_j$: this is $(1 + \sqrt{\lambda})\, r_j$.
+  $\alpha \lambda  p_j = \sqrt{\lambda}  p_j$. ("A short job waits too long.")
+- If $T_j = (1 + 1/\alpha)  r_j$: this is $(1 + \sqrt{\lambda})  r_j$.
 
 *After $T_j$.* **Every machine is busy with a job that comes before $j$ in limit order.**
 
 1. Job $j$ is allowed to start, so no machine is idle.
 2. A job that started before $j$ arrived is already finished: it started at some time
-   $s \ge \alpha u_k$, so it runs at most $u_k \le s/\alpha$ and ends by $(1 + 1/\alpha)\, s < T_j$.
+   $s \ge \alpha u_k$, so it runs at most $u_k \le s/\alpha$ and ends by $(1 + 1/\alpha)  s < T_j$.
    ("A started job blocks others", but only for a bounded time.)
 3. A job that started after $j$ arrived was chosen while $j$ was waiting, so it has a smaller limit.
 
-So this part of the waiting is at most (sizes of the jobs before $j$ in limit order) $/\,m$.
+So this part of the waiting is at most (sizes of the jobs before $j$ in limit order) $/ m$.
 Summed over all jobs, Fact B bounds it by $\sqrt{\lambda}\cdot\mathrm{OPT}$.
 
 *Adding up*, with Fact A:
-$$\mathrm{ALG} \le (1 + \sqrt{\lambda}) \sum_j (r_j + p_j) + \sqrt{\lambda}\,\mathrm{OPT} \le (1 + 2\sqrt{\lambda})\,\mathrm{OPT}.$$
+
+```math
+\mathrm{ALG} \le (1 + \sqrt{\lambda}) \sum_j (r_j + p_j) + \sqrt{\lambda}\,\mathrm{OPT} \le (1 + 2\sqrt{\lambda})\,\mathrm{OPT}.
+```
 
 For any other threshold $\alpha$, the same argument gives
 $\max(1 + 1/\alpha,\ 1 + \alpha\lambda) + \sqrt{\lambda}$.
@@ -81,7 +84,7 @@ $\max(1 + 1/\alpha,\ 1 + \alpha\lambda) + \sqrt{\lambda}$.
 - **Greedy** machines ($\lfloor m/2 \rfloor$ of them) never wait.
 - **Cautious** machines (the rest) start job $j$ only when the clock reaches $u_j$.
 
-**Result.** $\mathrm{ALG} \le (4\sqrt{\lambda} + 1)\,\mathrm{OPT}$ for even $m$, and the rule does
+**Result.** $\mathrm{ALG} \le (4\sqrt{\lambda} + 1) \mathrm{OPT}$ for even $m$, and the rule does
 not need to know $\lambda$. (For odd $m$ the constant is a little larger.)
 
 **Idea.** Rule 1 must balance two dangers with one number $\alpha$. Rule 2 gives each danger its

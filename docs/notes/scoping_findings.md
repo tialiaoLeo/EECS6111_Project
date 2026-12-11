@@ -35,13 +35,13 @@ $\sqrt{\Delta}$. Idling only adds cost.
 **Claim 2 (single machine, upper bound).** Every rule that never idles while a job waits (FCFS, or any
 order) has ratio at most $\sqrt{\Delta}$.
 *Argument:* split the schedule into busy periods. All jobs of a busy period starting at $b$ have
-$r_j \ge b$, so $\mathrm{ALG}_B = |B|\,b + L_B$ (cost of the order used) while
-$\mathrm{OPT}_B \ge |B|\,b + \mathrm{SPT}(B)$, even with preemption. For any order,
+$r_j \ge b$, so $\mathrm{ALG}_B = |B| b + L_B$ (cost of the order used) while
+$\mathrm{OPT}_B \ge |B| b + \mathrm{SPT}(B)$, even with preemption. For any order,
 $L_B / \mathrm{SPT}(B) \le \sqrt{\Delta}$ by the batch bound.
 
 **Consequence.** On one machine the deterministic ratio is exactly $\sqrt{\Delta}$ and FCFS attains
 it. Waiting never helps in the worst case. For $\Delta \ge 4$ the delayed rule has ratio exactly
-$\max(\sqrt{\Delta},\, 1+\tau)$. So the proposal's motivating instance (one long job, then many short
+$\max(\sqrt{\Delta},  1+\tau)$. So the proposal's motivating instance (one long job, then many short
 ones) only costs FCFS about $\sqrt{\Delta/2}$ once $\Delta$ is bounded; the batch instance is the real
 worst case.
 
@@ -57,7 +57,7 @@ No published result was found for non-clairvoyant non-preemptive $\sum C_j$ with
 $m \ge 2$ machines.
 
 **Claim 3 (lower bound, every $m$).** Every deterministic algorithm, including ones that idle, has
-ratio at least $\sup_k \frac{k\Delta}{k^2/2 + k/2 + \Delta} = \sqrt{\Delta/2}\,(1 - O(\Delta^{-1/2}))$,
+ratio at least $\sup_k \frac{k\Delta}{k^2/2 + k/2 + \Delta} = \sqrt{\Delta/2} (1 - O(\Delta^{-1/2}))$,
 independent of $m$.
 *Argument:* release $n = mk$ jobs at time $0$; the first job started on each machine gets size
 $\Delta$ and every later job size $1$. Then every job has $C_j \ge \Delta$, so $\mathrm{ALG} \ge n\Delta$,
@@ -105,9 +105,11 @@ $\mathrm{OPT} = m\cdot\mathrm{SPT}$, and the ratio tends to $\sqrt{\Delta}$ as (
 $\to \sqrt{\Delta}$.
 
 **Claim 10 (upper bound for every WC rule).** For $\Delta \ge 4$,
-$$
+
+```math
 \mathrm{ALG} \le \big(1 + \sqrt{2(1 - 1/m)}\big)\sqrt{\Delta}\cdot\mathrm{OPT} \;<\; 2.415\,\sqrt{\Delta}\cdot\mathrm{OPT}.
-$$
+```
+
 *Idea:* split time into maximal intervals in which all $m$ workers are busy. Within one interval, the
 order costs at most $\sqrt{\Delta}$ times SPT (the single-machine batch bound), combined with the
 Eastman–Even–Isaacs lower bound for $m$ machines. The extra term pays for the at most $m-1$ jobs that
@@ -115,7 +117,7 @@ are already running when the interval starts. This "carry-in" is exactly where t
 and it costs the $\sqrt{2(1-1/m)}$.
 
 **Consequences.**
-- $\sqrt{\Delta} \le \rho^*(\Delta, m) \le \rho_{\mathrm{WC}}(\Delta, m) \le 2.415\sqrt{\Delta}$. On identical
+- $\sqrt{\Delta} \le \rho^{\ast}(\Delta, m) \le \rho_{\mathrm{WC}}(\Delta, m) \le 2.415\sqrt{\Delta}$. On identical
   workers, deliberate waiting can improve the worst case by at most a constant factor
   ($\le 2$ for $m=2$, $< 2.415$ in general). "Clusters start immediately" is justified by a theorem, not
   just assumed.
@@ -149,12 +151,12 @@ worker, has ratio $\frac{2 + H\Delta}{2 + \Delta} - O(\varepsilon) \to H$. Valid
 $\varepsilon < 1 - 1/H$.
 
 **Claim 6.** Running a scale-invariant single-machine rule only on the fast worker gives ratio at most
-$(2 + 1/H)\,\rho_1(\Delta) \le 3\rho_1(\Delta)$.
+$(2 + 1/H) \rho_1(\Delta) \le 3\rho_1(\Delta)$.
 
 **Claim 7.** Every deterministic algorithm on two related workers has ratio at least
-$\sqrt{\Delta/6}\,(1 - o(1))$, for every $H$.
+$\sqrt{\Delta/6} (1 - o(1))$, for every $H$.
 
-**Consequence.** For $m = 2$, $\sqrt{\Delta/6} \lesssim \rho^*(H, \Delta) \le 3\rho_1^*(\Delta)$. So $H$
+**Consequence.** For $m = 2$, $\sqrt{\Delta/6} \lesssim \rho^{\ast}(H, \Delta) \le 3\rho_1^{\ast}(\Delta)$. So $H$
 changes the optimal ratio by at most a constant factor, while naive work-conserving rules pay an extra
 factor of about $H$. (The verifier corrected an earlier "never using the slow worker costs only
 $1 + 1/H$"; that is **not** shown.)

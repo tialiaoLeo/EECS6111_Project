@@ -24,9 +24,9 @@ arrives, the scheduler sees its **declared limit $u_j$**: the user's requested w
 enforces. The scheduler does not see the true running time $p_j$. It only knows that the limit
 overestimates the running time by at most a known factor $\lambda$:
 
-$$
+```math
 \frac{u_j}{\lambda} \;\le\; p_j \;\le\; u_j .
-$$
+```
 
 Jobs run without interruption. The scheduler decides which waiting job to start when a node is free,
 and whether to leave a node idle on purpose. The goal is to minimize the total completion time
@@ -76,13 +76,15 @@ immediately (they have $p_j \approx 0$ and violate $p_j \ge u_j/\lambda$).
 
 ### 3.1 Input
 
-- **Workers** $\mathcal{M} = \{1, \dots, m\}$, identical (unit speed). The set is **fixed**: it is known
+- **Workers** $\mathcal{M} = \lbrace 1, \dots, m\rbrace $, identical (unit speed). The set is **fixed**: it is known
   before time $0$, every worker is available from time $0$ on, and none is added or removed.
-- **Jobs** $\mathcal{J} = \{1, \dots, n\}$, **revealed online**. Job $j$ has a release time $r_j \ge 0$,
+- **Jobs** $\mathcal{J} = \lbrace 1, \dots, n\rbrace $, **revealed online**. Job $j$ has a release time $r_j \ge 0$,
   a declared limit $u_j > 0$, and a size $p_j$ with
-  $$
+
+  ```math
   \frac{u_j}{\lambda} \;\le\; p_j \;\le\; u_j .
-  $$
+  ```
+
 - **Accuracy parameter** $\lambda \ge 1$, the same for all jobs. The declared limits $u_j$ themselves
   may differ arbitrarily from job to job.
 
@@ -90,9 +92,9 @@ immediately (they have $p_j \approx 0$ and violate $p_j \ge u_j/\lambda$).
 
 A schedule gives each job a worker $a_j \in \mathcal{M}$ and a start time $S_j$; then
 
-$$
+```math
 C_j = S_j + p_j .
-$$
+```
 
 ### 3.3 Feasibility
 
@@ -110,24 +112,24 @@ worker only when they start.
 
 At time $t$ the scheduler knows
 
-$$
+```math
 \mathcal{I}(t) = \{m, \lambda\}
 \;\cup\; \{\, (r_j,\, u_j) : r_j \le t \,\}
 \;\cup\; \{\, (a_j, S_j) : S_j \le t \,\}
 \;\cup\; \{\, C_j : C_j \le t \,\}.
-$$
+```
 
 - **Online:** the scheduler does not know that job $j$ exists before $r_j$.
 - **Non-clairvoyant up to a factor $\lambda$:** after $r_j$ it knows $u_j$, hence
-  $p_j \in [u_j/\lambda,\, u_j]$, but not $p_j$ itself until the job finishes.
+  $p_j \in [u_j/\lambda,  u_j]$, but not $p_j$ itself until the job finishes.
 
 Every decision at time $t$ must be a function of $\mathcal{I}(t)$.
 
 ### 3.5 Objective
 
-$$
+```math
 \min \;\sum_{j \in \mathcal{J}} C_j .
-$$
+```
 
 ### 3.6 Remark on flow time
 
@@ -147,16 +149,16 @@ schedules that never idle would hide the cost of starting jobs too early.)
 $u_j/\lambda \le p_j \le u_j$ for every $j$, with any $n$, release times and limits. For a deterministic
 online algorithm,
 
-$$
+```math
 \rho_{\mathrm{ALG}}(\lambda, m) = \sup_{I \in \mathcal{I}(\lambda, m)} \frac{\mathrm{ALG}(I)}{\mathrm{OPT}(I)},
 \qquad
 \rho^{*}(\lambda, m) = \inf_{\mathrm{ALG}} \rho_{\mathrm{ALG}}(\lambda, m).
-$$
+```
 
 For randomized algorithms, use $\mathbb{E}[\mathrm{ALG}(I)]$ (oblivious adversary).
 
 **Two special cases that anchor the problem.** Both are contained in $\mathcal{I}(\lambda, m)$, so
-lower bounds for them carry over to $\rho^*(\lambda, m)$.
+lower bounds for them carry over to $\rho^{\ast}(\lambda, m)$.
 
 | Special case | What it becomes | Status |
 | --- | --- | --- |
@@ -173,7 +175,7 @@ $u_j$.
 
 ## 5. Research questions
 
-1. **How much do declared limits help?** How does $\rho^*(\lambda, m)$ grow between the clairvoyant end
+1. **How much do declared limits help?** How does $\rho^{\ast}(\lambda, m)$ grow between the clairvoyant end
    ($\lambda = 1$, a constant) and the uninformative end (large $\lambda$)? Is it $\Theta(\sqrt{\lambda})$,
    $\Theta(\lambda)$, or something else? Does it depend on $m$?
 2. **Order.** How well does starting the job with the smallest declared limit do, compared with FCFS?
