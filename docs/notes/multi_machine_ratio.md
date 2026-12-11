@@ -2,7 +2,8 @@
 
 *Status (2026-12-10): proofs written by Tianpei's agent, checked by the tests in
 `tests/test_machine_sweep.py` and by the sweep in `results/20261211-031547-machine-sweep`. Not yet
-reviewed by anyone else.*
+reviewed by anyone else. Section 6 states exactly which bounds are tight and which gap is still
+open.*
 
 ## Answer first: is $1 + 2\sqrt{\lambda}$ a lower or an upper bound?
 
@@ -24,6 +25,7 @@ $\sum_j C_j$, deterministic algorithms.
 | | lower bound | upper bound | dependence on $m$ |
 | --- | --- | --- | --- |
 | Best possible algorithm $\rho^*(\lambda, m)$ | $\sqrt{\lambda}$ (Thm 3) | $1 + 2\sqrt{\lambda}$ (Thm 1) | **none**: $\Theta(\sqrt{\lambda})$ for every $m$ |
+| Best possible algorithm, one machine | $1 + \sqrt{\lambda}$ (Thm 7) | $1 + 2\sqrt{\lambda}$ (Thm 1) | |
 | Rule 1: all machines wait until $t \ge u_j/\sqrt{\lambda}$ | $1 + \sqrt{\lambda}$ (Thm 2) | $1 + 2\sqrt{\lambda}$ (Thm 1) | **none** |
 | Two groups: $g$ never wait, $c = m - g$ wait until $t \ge u_j$ | $\frac{m}{c}\sqrt{\lambda}$ (Thm 4); $\approx \sqrt{\frac{m}{2g}}\sqrt{\lambda}$ for large $\lambda$ (Thm 5) | $1 + \left(\frac{m}{\min(g,c)} + \sqrt{\frac{2m}{g}}\right)\sqrt{\lambda}$ when $m\lambda \ge 2g$ (Thm 6) | only through $m/c$ and $m/g$ |
 | Rule 2: half wait ($g = \lfloor m/2 \rfloor$), even $m$ | $2\sqrt{\lambda}$ | $4\sqrt{\lambda} + 1$ | **none** |
@@ -37,6 +39,14 @@ every $m$. The number of machines matters only if the rule treats machines diffe
 a constant number of machines wait (or only a constant number never wait), the ratio grows without
 bound as $m$ grows. To stay independent of $m$, a rule must keep a constant **fraction** of
 machines in each group.
+
+**Tightness** (Section 6). The order $\Theta(\sqrt{\lambda})$ is tight for every $m$. On one machine
+no algorithm beats $1 + \sqrt{\lambda}$ (Theorem 7), which is exactly Rule 1's lower bound. For
+two-group rules with at most half of the machines waiting, the lower and upper bounds share the
+leading term $\frac{m}{c}\sqrt{\lambda}$ and differ by at most $2\sqrt{\lambda} + 1$. The one
+remaining gap is Rule 1's additive $\sqrt{\lambda}$, between $1 + \sqrt{\lambda}$ and
+$1 + 2\sqrt{\lambda}$. Every step of the proof is tight on its own, and all experiments point to
+$1 + \sqrt{\lambda}$ (conjecture in Section 6.2).
 
 ![ratio vs m](../../results/20261211-031547-machine-sweep/machine_sweep.png)
 
@@ -262,9 +272,37 @@ For every $m \ge 1$ and $\lambda \ge 1$,
 $$
 \sqrt{\lambda} \;\le\; \rho^*(\lambda, m) \;\le\; 1 + 2\sqrt{\lambda},
 $$
-so $\rho^*(\lambda, m) = \Theta(\sqrt{\lambda})$ with constants that do not depend on $m$. On one
-machine the known clairvoyant lower bound adds $\rho^*(\lambda, 1) \ge 2$ (Hoogeveen and Vestjens:
-instances with $p_j = u_j$ are allowed for every $\lambda$), which matters only for $\lambda < 4$.
+so $\rho^*(\lambda, m) = \Theta(\sqrt{\lambda})$ with constants that do not depend on $m$.
+
+### Theorem 7 (one machine: no deterministic algorithm beats $1 + \sqrt{\lambda}$)
+
+For $m = 1$, every deterministic online algorithm has ratio at least $1 + \sqrt{\lambda}$. Hence
+$$
+1 + \sqrt{\lambda} \;\le\; \rho^*(\lambda, 1) \;\le\; 1 + 2\sqrt{\lambda},
+$$
+and on one machine the lower bound for Rule 1 (Theorem 2) is the lower bound for every algorithm.
+At $\lambda = 1$ this is the classical bound 2 of Hoogeveen and Vestjens.
+
+*Proof* (`wait_or_block` in `machine_sweep.py`). At time 0 release one job $J$ with $u = \lambda$.
+Until it starts, the algorithm sees nothing else, so it starts $J$ at a time $S$ that does not
+depend on $p_J$ (if it never starts $J$, its cost is infinite). The adversary picks the worse of:
+
+- **$J$ is short.** $p_J = 1$, no other jobs: $\mathrm{ALG} = S + 1$, $\mathrm{OPT} = 1$, ratio $1 + S$.
+- **$J$ is long.** $p_J = \lambda$, and at time $S + \varepsilon$ release $K$ jobs with $u = p = \delta$.
+  The machine is busy until $S + \lambda$, so $\mathrm{ALG} \ge K(S + \lambda)$. OPT can idle until
+  $S + \varepsilon$, run the small jobs, then $J$:
+  $\mathrm{OPT} \le K(S + \varepsilon + K\delta) + S + \varepsilon + K\delta + \lambda$. With
+  $\delta = 1/K^2$, $\varepsilon = 1/K$ and $K \to \infty$, the ratio tends to $1 + \lambda/S$.
+
+If $S \ge \lambda$, the first case already gives $1 + \lambda \ge 1 + \sqrt{\lambda}$. Otherwise the
+ratio is at least $\max(1 + S,\ 1 + \lambda/S) \ge 1 + \sqrt{\lambda}$, with equality only at
+$S = \sqrt{\lambda}$, which is exactly when Rule 1 starts $J$. $\square$
+
+*Why this does not carry over to $m \ge 2$.* An algorithm can keep some machines free for the burst
+of small jobs. At $\lambda = 1$, algorithms with ratio below 2 are known for identical parallel
+machines (to our knowledge Sitters, IPCO 2010, gives 1.791), so "$1 + \sqrt{\lambda}$ for every algorithm" is false for
+$m \ge 2$, at least at $\lambda = 1$. For $m \ge 2$ the exact best ratio depends on $m$ in its
+lower-order term. Its order $\Theta(\sqrt{\lambda})$ does not.
 
 ---
 
@@ -423,12 +461,66 @@ Full table for $m \in \{1, 2, 3, 4, 6, 8, 12, 16\}$: `results/20261211-031547-ma
 
 ---
 
-## 6. What is still open
+## 6. How tight are the bounds?
 
-1. **Rule 1 between $1 + \sqrt{\lambda}$ and $1 + 2\sqrt{\lambda}$.** The two traps of Theorem 2 and the
-   batch of Theorem 3 hit different parts of the proof. No instance found combines them.
-2. **Best possible ratio between $\sqrt{\lambda}$ and $1 + 2\sqrt{\lambda}$.** Is there a lower bound
-   of the form $1 + \sqrt{\lambda}$ for every algorithm? On one machine the arrival-time lower bound 2
-   suggests the extra $+1$ is real; on many machines the known clairvoyant lower bounds are smaller,
-   so $\rho^*$ might decrease slightly with $m$ in its lower-order term.
-3. **`greedy1:1`.** The gap between $\sqrt{m/2}\,\sqrt{\lambda}$ and $m\sqrt{\lambda}$.
+### 6.1 What is proved tight
+
+| statement | lower | upper | gap |
+| --- | --- | --- | --- |
+| Best ratio $\rho^*(\lambda, m)$, every $m$ | $\sqrt{\lambda}$ (Thm 3) | $1 + 2\sqrt{\lambda}$ (Thm 1) | factor $\le 2 + 1/\sqrt{\lambda} \le 3$; order $\Theta(\sqrt{\lambda})$ is tight |
+| Best ratio, one machine | $1 + \sqrt{\lambda}$ (Thm 7) | $1 + 2\sqrt{\lambda}$ (Thm 1) | additive $\sqrt{\lambda}$ |
+| Rule 1, every $m$ | $1 + \sqrt{\lambda}$ (Thm 2) | $1 + 2\sqrt{\lambda}$ (Thm 1) | additive $\sqrt{\lambda}$ |
+| Any uniform threshold `DelayedSLF(alpha)`, every $m$ | $\max(1 + \alpha\lambda, 1 + \frac{1}{\alpha}) \ge 1 + \sqrt{\lambda}$ (Thm 2) | $\max(1 + \alpha\lambda, 1 + \frac{1}{\alpha}) + \sqrt{\lambda}$ (Thm 1) | additive $\sqrt{\lambda}$; $\alpha = 1/\sqrt{\lambda}$ is optimal for both |
+| Two groups with $c \le g$ (at most half wait) | $\frac{m}{c}\sqrt{\lambda}$ (Thm 4) | $\big(\frac{m}{c} + \sqrt{\frac{2m}{g}}\big)\sqrt{\lambda} + 1 \le \big(\frac{m}{c} + 2\big)\sqrt{\lambda} + 1$ (Thm 6) | additive $2\sqrt{\lambda} + 1$ |
+| One waiting machine ($c = 1$) | $m\sqrt{\lambda}$ | $(m + 2)\sqrt{\lambda} + 2$ | upper / lower $\to 1$ as $m \to \infty$ |
+
+For the two-group row, $c \le g$ gives $\min(g, c) = c$, and $g \ge m/2$ gives $\sqrt{2m/g} \le 2$.
+So the lower and upper bounds have the same leading term $\frac{m}{c}\sqrt{\lambda}$ and differ by at
+most $2\sqrt{\lambda} + 1$. In particular, the dependence on $m$ found in Section 4 is exact, not an
+artifact of the proof.
+
+**Every step of Theorem 1 is tight on its own.** So the bound $1 + 2\sqrt{\lambda}$ cannot be
+improved by sharpening any single inequality:
+
+| step | inequality | instance where it is (asymptotically) an equality |
+| --- | --- | --- |
+| first term | $T_j + p_j \le (1 + \sqrt{\lambda})(r_j + p_j)$ | `short_trap`: $r = 0$, $u = \lambda$, $p = 1$ |
+| Lemma 1(a) | $\mathrm{OPT} \ge \sum_j (r_j + p_j)$ | `short_trap` (one job) |
+| second term | $m(S_j - T_j)_+ \le \sum_{k \prec j} p_k$ | `batch`: all machines busy with earlier jobs until $j$ starts |
+| Lemma 2 | $\mathrm{SLF}_1 \le \sqrt{\lambda}\,\mathrm{SPT}_1$ | two sizes, long first, $B = \sqrt{\lambda}A$, $A \to \infty$ |
+| Lemma 1(b) | $\mathrm{SPT}_1 \le m\,\mathrm{OPT}$ | `batch` with $n/m \to \infty$ |
+
+Rule 1 loses the full $1 + 2\sqrt{\lambda}$ only if one instance makes **both** terms tight at once.
+The first term is tight only for jobs that wait for the clock (short jobs with large limits) and
+that OPT runs immediately. The second is tight only for long queues. Closing the gap needs an
+argument that charges both terms to OPT jointly. That argument is missing.
+
+### 6.2 Conjecture: Rule 1 is exactly $(1 + \sqrt{\lambda})$-competitive
+
+Evidence:
+
+- Every adversarial family here and in `multi_sweep.py` / `alpha_sweep.py` gives Rule 1 at most
+  $1 + \sqrt{\lambda}$, for $m$ up to 16 and $\lambda$ up to 256.
+- Putting the waiting trap and the batch together (a batch of jobs with limit $\lambda$ at time 0,
+  which Rule 1 holds back until $\sqrt{\lambda}$) gives at most $1 + \sqrt{\lambda}$, maximized by the
+  single job.
+- A local search with exact OPT (`python -m sched_sim.worst_search`, up to 7 jobs, 40 restarts of
+  400 steps each; output in `results/20261211-033500-worst-search/`) finds exactly
+  $1 + \sqrt{\lambda}$ and never more, for $m = 1, 2, 3$ and $\lambda = 4, 16, 64, 256$. Its limit:
+  it only looks at small instances, and the batch effect needs many jobs.
+- At $\lambda = 1$ on one machine the conjecture holds: Rule 1 is then delayed SPT, which is
+  2-competitive (Hoogeveen and Vestjens). For parallel machines a delayed-SPT rule of this kind is
+  known to be 2-competitive (Lu, Sitters and Stougie, 2003). We have not checked that their rule is
+  exactly Rule 1.
+
+If the conjecture holds, then on one machine $\rho^*(\lambda, 1) = 1 + \sqrt{\lambda}$ exactly
+(Theorem 7), and Rule 1 is an optimal deterministic algorithm.
+
+## 7. What is still open
+
+1. **Prove the conjecture**, i.e. close the additive gap $\sqrt{\lambda}$ for Rule 1 (Section 6.2).
+2. **Best ratio for $m \ge 2$.** It lies between $\sqrt{\lambda}$ and $1 + 2\sqrt{\lambda}$. For
+   $\lambda = 1$ it is below 2, so the "$+1$" of the one-machine bound is not forced for $m \ge 2$.
+   Can an algorithm that keeps some machines free reach $\sqrt{\lambda} + o(\sqrt{\lambda})$?
+3. **Half split** ($c = g$): between $2\sqrt{\lambda}$ and $4\sqrt{\lambda} + 1$.
+   **`greedy1:1`**: between about $\sqrt{m/2}\,\sqrt{\lambda}$ and $m\sqrt{\lambda}$.

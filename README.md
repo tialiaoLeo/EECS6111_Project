@@ -46,6 +46,7 @@ Without conda: `python3 -m venv .venv && .venv/bin/pip install -r requirements.t
 | `sched_sim/experiments.py` | parallel sweep of trials over a process pool, timing every trial |
 | `sched_sim/alpha_sweep.py` | worst-case test of `DelayedSLF(alpha)` on one machine, against adversarial inputs with exact OPT |
 | `sched_sim/multi_sweep.py` | the same on `m` machines, for uniform and staggered thresholds |
+| `sched_sim/worst_search.py` | local search with exact OPT for bad inputs for Rule 1 (evidence that its ratio is exactly `1 + sqrt(lam)`) |
 | `sched_sim/machine_sweep.py` | how the ratio depends on `m`: the lower-bound instances of `docs/notes/multi_machine_ratio.md`, for `m` = 1 to 16 |
 | `sched_sim/plots.py` | Gantt charts, runtime / waiting-time bars, CPU and memory timelines, ratio plots |
 
@@ -88,6 +89,7 @@ python -m sched_sim.alpha_sweep --lams 1 4 16 64 256
 python -m sched_sim.multi_sweep --ms 1 2 3 4 --lams 1 4 16 64 256
 # Ratio vs number of machines m, with the proved bounds (about a minute)
 python -m sched_sim.machine_sweep --ms 1 2 3 4 6 8 12 16 --lam 64
+python -m sched_sim.worst_search --ms 1 2 3 --lams 4 16 64 256   # Rule 1 worst case, exact OPT
 python -m sched_sim experiment --grid speeds --quick     # the earlier speed-model grid
 ```
 
