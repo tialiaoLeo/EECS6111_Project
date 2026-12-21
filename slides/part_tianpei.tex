@@ -1,0 +1,218 @@
+% Tianpei's part: agenda, motivation, past research, model (slides 2-11).
+% Included by presentation.tex; do not compile this file on its own.
+
+% === [NEW] AGENDA SLIDE ===============================================
+\begin{frame}{Agenda}
+  \begin{enumerate}\setlength{\itemsep}{2.8mm}
+    \item \textbf{Motivation} {\small\color{gray}--- shared clusters and time limits}
+    \item \textbf{Past research} {\small\color{gray}--- cluster traces, non-preemptive gap}
+    \item \textbf{Problem model} {\small\color{gray}--- arrivals, limits $u_j$, cost $\sum C_j$}
+    \item \textbf{Opt \& baselines} {\small\color{gray}--- example and known algorithms}
+    \item \textbf{Our work so far} {\small\color{gray}--- $\sqrt{\lambda}$ lower bound, waiting rule}
+    \item \textbf{Next step} {\small\color{gray}--- heterogeneous speeds \& summary}
+  \end{enumerate}
+\end{frame}
+
+% ======================================================================
+\section{Motivation}
+
+\begin{frame}{Shared compute clusters}
+  \centering
+  \begin{tikzpicture}[>=Stealth]
+    \foreach \x/\l in {0/24\,h,1.35/1\,h,2.7/8\,h} \node[job] at (\x,0) {\l};
+    \node[navy,font=\small] at (1.35,0.8) {jobs waiting};
+    \draw[->,line width=2pt,navy] (3.5,0) -- (4.3,0);
+    \node[draw=navy,line width=1.2pt,fill=white,minimum width=2.1cm,minimum height=1.1cm,font=\bfseries] (s) at (5.6,0) {Scheduler};
+    \foreach \y/\l/\n in {1.0/Machine 1/a,0/Machine 2/b,-1.0/Machine $m$/c} {
+      \node[mach] (m\n) at (9.2,\y) {\l};
+      \draw[->,line width=1.5pt,navy] (s.east) -- (m\n.west);
+    }
+  \end{tikzpicture}
+
+  \vspace{4mm}
+  \begin{itemize}\setlength{\itemsep}{2mm}
+    \item<2-> Many users share one cluster: model training, simulations, data pipelines, test builds.
+    \item<3-> The \textbf{scheduler} decides which job runs next.
+    \item<4-> A bad decision makes many users wait.
+  \end{itemize}
+\end{frame}
+
+% ======================================================================
+\begin{frame}{Jobs come with a time limit}
+  \begin{itemize}
+    \item<1-> A user submits a job and \textbf{declares a time limit}.
+  \end{itemize}
+  \vspace{1mm}
+  \onslide<2->{
+  \centering\small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{ll}
+    \toprule
+    \textbf{System} & \textbf{The limit} \\
+    \midrule
+    HPC cluster (Slurm) & \texttt{sbatch -{}-time=8:00:00} \\
+    Kubernetes Job & \texttt{activeDeadlineSeconds} \\
+    AWS Batch (cloud) & job \texttt{timeout} \\
+    GitHub Actions (CI) & \texttt{timeout-minutes} \\
+    \bottomrule
+  \end{tabular}\par}
+  \vspace{2mm}
+  \begin{itemize}
+    \item<3-> The system \textbf{kills} the job at its limit.
+    \item<4-> So users ask for \textbf{more time than they need}.
+  \end{itemize}
+\end{frame}
+
+% ======================================================================
+\begin{frame}{The limit is only an upper bound}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    \draw[navy,line width=1.5pt,fill=pale] (0,0) rectangle (10,0.9);
+    \draw[decorate,decoration={brace,amplitude=6pt},navy,line width=1pt] (0,1.05) -- (10,1.05)
+      node[midway,above=6pt] {the limit: 8 hours \ (known)};
+    \onslide<2->{
+      \draw[fill=navy,draw=navy] (0,0) rectangle (3.6,0.9);
+      \node[text=white,font=\bfseries] at (1.8,0.45) {true time};
+      \node[navy] at (6.8,0.45) {reserved, but not used};
+    }
+  \end{tikzpicture}
+
+  \vspace{4mm}
+  \begin{itemize}\setlength{\itemsep}{2.5mm}
+    \item<2-> The true running time is known \textbf{only when the job ends}.
+    \item<3-> On real clusters, the limits are far from the true running times.
+          {\small\color{gray}[Mu'alem, Feitelson 2001; Tsafrir et al.\ 2007]}
+  \end{itemize}
+\end{frame}
+
+% ======================================================================
+\begin{frame}{What we study}
+  \begin{itemize}\setlength{\itemsep}{3mm}
+    \item<1-> The scheduler sees the limits. It does not see the true running times.
+    \item<2-> A started job runs to the end. A wrong start cannot be undone.
+  \end{itemize}
+  \vspace{4mm}
+  \onslide<3->{
+  \begin{block}{Our question}
+    A limit is a weak hint about the length of a job.\\[2pt]
+    \textbf{How much can a scheduler gain from it, and how should it use it?}
+  \end{block}}
+\end{frame}
+
+% === [NEW] PAST RESEARCH SECTION (2 SLIDES) ===========================
+\section{Past research}
+
+% --- Past research slide 1 ---
+\begin{frame}{Real clusters: limits are weak hints}
+  \begin{itemize}\setlength{\itemsep}{2.5mm}
+    \item<1-> \textbf{Heavy padding:} 50--60\% of HPC jobs use $<20\%$ of their limit ($\lambda > 5$); 100\% hits are mostly killed.\\
+          {\small\color{gray}[Cirne, Berman 2001; Mu'alem, Feitelson 2001]}
+    \item<2-> \textbf{Modal limits:} $\approx 90\%$ pick from $\approx 20$ round values (1\,h, 8\,h, max)---jobs look \textbf{identical}.
+          {\small\color{gray}[Tsafrir et al.\ 2005]}
+    \item<3-> \textbf{Systems fix:} averaging a user's last 2 runs beats limits, but gives no worst-case bound.
+          {\small\color{gray}[Tsafrir et al.\ 2007]}
+  \end{itemize}
+
+  \vspace{2.5mm}
+  \centering
+  \onslide<4->{\keybox{Takeaway:}{Large $\lambda$ and tied limits are the norm\\ on real clusters, not rare edge cases.}}
+\end{frame}
+
+% --- Past research slide 2 ---
+\begin{frame}{Closest non-preemptive work}
+  \small
+  \setlength{\tabcolsep}{5pt}
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \textbf{Setting} & \textbf{What is known} & \textbf{Best c.r.} \\
+    \midrule
+    \uncover<1->{Exact times {\color{gray}[HV 96; Sch 22]}} &
+      \uncover<1->{$r_j \ge 0$, $\lambda = 1$} &
+      \uncover<1->{$2$; $\le 1.546$} \\
+    \uncover<2->{Batch limits {\color{gray}[AC 26]}} &
+      \uncover<2->{$r_j = 0$, factor $\lambda$} &
+      \uncover<2->{exact $\sqrt{\lambda}$} \\
+    \uncover<3->{Unrelated {\color{gray}[G+ 20; LMR 23]}} &
+      \uncover<3->{known $p_j$, $s_{ij}$} &
+      \uncover<3->{$6$; $7.216\mu^2$} \\
+    \midrule
+    \uncover<4->{\textbf{Our project}} &
+      \uncover<4->{\textbf{$r_j \ge 0$, factor $\boldsymbol{\lambda}$}} &
+      \uncover<4->{{\color{red}\textbf{open}}} \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{2.5mm}
+  {\scriptsize\color{gray}%
+    HV: Hoogeveen, Vestjens (96). \ Sch: Schwiegelshohn (22). \ AC: Ayalon, Cohen (26).\\
+    G+: Gupta et al.\ (Math.\ OR 20). \ LMR: Lindermayr, Megow, Rapp (ICML 23).\par}
+
+  \vspace{3mm}
+  
+\end{frame}
+
+% ======================================================================
+\section{From the real problem to an online problem}
+
+\begin{frame}{The model}
+  \small
+  \renewcommand{\arraystretch}{1.45}
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    \textbf{Real cluster} & \textbf{Model} \\
+    \midrule
+    \uncover<1->{nodes of one cluster} & \uncover<1->{$m$ identical machines} \\
+    \uncover<2->{users submit jobs over time} & \uncover<2->{job $j$ arrives at time $r_j$ \ (\textbf{online})} \\
+    \uncover<3->{requested time limit} & \uncover<3->{$u_j$, \textbf{known} on arrival} \\
+    \uncover<4->{actual running time} & \uncover<4->{$p_j$, \textbf{hidden} until the job ends} \\
+    \uncover<5->{limits overestimate} & \uncover<5->{$u_j / \lambda \;\le\; p_j \;\le\; u_j$} \\
+    \uncover<6->{no preemption} & \uncover<6->{a started job cannot be stopped} \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{3mm}
+  \normalsize
+  \onslide<5->{$\lambda = 4$: \ the user asks for 8 hours, the job runs 2 to 8 hours.}
+\end{frame}
+
+% ======================================================================
+\begin{frame}{Objective}
+  \begin{block}{Objective}
+    Minimize the \textbf{total completion time} \ $\displaystyle\sum_j C_j$\\[2pt]
+    $C_j$ = the time when job $j$ finishes
+  \end{block}
+  \vspace{1mm}
+  \begin{itemize}
+    \item<2-> Each user cares when \emph{their own} job is done.
+  \end{itemize}
+  \vspace{1mm}
+  \centering
+  \begin{tikzpicture}[x=0.58cm,y=1cm]
+    \onslide<3->{
+      \gbar{0}{1}{1.2}{sht}{A}\gbar{1}{11}{1.2}{lng}{B}
+      \node[anchor=west] at (11.3,1.55) {$1 + 11 = \mathbf{12}$};
+    }
+    \onslide<4->{
+      \gbar{0}{10}{0.2}{lng}{B}\gbar{10}{11}{0.2}{sht}{A}
+      \node[anchor=west,red] at (11.3,0.55) {$10 + 11 = \mathbf{21}$};
+    }
+  \end{tikzpicture}
+
+  \vspace{1mm}
+  \onslide<5->{\textbf{Short jobs should go first.} But which jobs are short?}
+\end{frame}
+
+% ======================================================================
+\begin{frame}{Competitive ratio for this problem}
+  \begin{itemize}\setlength{\itemsep}{3mm}
+    \item<1-> The input $\sigma$ is the sequence of jobs. \ $\cost(\sigma) = \sum_j C_j$
+    \item<2-> \Opt{} has the same machines and no preemption, but it \textbf{knows all jobs and their true times}.
+    \item<3-> $\lambda = 1$: the limits are exact. \ Larger $\lambda$: a weaker hint.
+  \end{itemize}
+  \vspace{3mm}
+  \onslide<4->{
+  \begin{block}{Goal of the project}
+    The best possible competitive ratio, as a function of $\lambda$.
+  \end{block}}
+\end{frame}

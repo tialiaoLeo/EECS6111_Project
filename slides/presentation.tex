@@ -1,0 +1,76 @@
+% 20-minute project talk, York lecture style (Madrid). Compile: latexmk -pdf presentation.tex
+% This file holds the shared preamble and the title page. The slides are in
+% part_tianpei.tex (slides 2-11) and part_yiming.tex (slides 12-22).
+\documentclass[12pt]{beamer}   % 4:3, like the course slides
+\usepackage[T1]{fontenc}
+\usepackage[scaled=0.95]{helvet}
+\usepackage{amsmath,amssymb,booktabs}
+\usepackage{tikz,pgfplots}
+\pgfplotsset{compat=1.16}
+\usetikzlibrary{arrows.meta,patterns,decorations.pathreplacing}
+
+% ---------- colors: dark on white, readable on a projector ----------
+\definecolor{navy}{HTML}{0B2545}
+\definecolor{orange}{HTML}{F28C00}
+\definecolor{red}{HTML}{B3261E}
+\definecolor{pale}{HTML}{E3ECF7}
+\definecolor{gray}{HTML}{555555}
+\definecolor{ink}{HTML}{111111}
+
+% ---------- theme: Madrid layout, as in the York lecture slides; our own colors ----------
+\usetheme{Madrid}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{structure}{fg=navy}
+\setbeamercolor{block title}{bg=navy,fg=white}
+\setbeamercolor{block body}{bg=pale,fg=ink}
+\setbeamertemplate{itemize items}[square]
+\setbeamersize{text margin left=8mm,text margin right=8mm}
+% footline: authors | course | page number
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox{%
+  \begin{beamercolorbox}[wd=.333333\paperwidth,ht=2.25ex,dp=1ex,center]{author in head/foot}%
+    \usebeamerfont{author in head/foot}\insertshortauthor
+  \end{beamercolorbox}%
+  \begin{beamercolorbox}[wd=.333333\paperwidth,ht=2.25ex,dp=1ex,center]{title in head/foot}%
+    \usebeamerfont{title in head/foot}EECS 6111
+  \end{beamercolorbox}%
+  \begin{beamercolorbox}[wd=.333334\paperwidth,ht=2.25ex,dp=1ex,right]{date in head/foot}%
+    \usebeamerfont{date in head/foot}\insertframenumber\hspace*{2ex}
+  \end{beamercolorbox}}\vskip0pt}
+
+\title{Online Scheduling of Batch Jobs\texorpdfstring{\\}{ }with Declared Time Limits}
+\author[T. Liao, Y. Shao]{Tianpei Liao\texorpdfstring{ \quad and \quad }{ and }Yiming Shao}
+\institute{York University\\ Lassonde School of Engineering, EECS}
+\date{EECS 6111 \ Project presentation}
+
+% ---------- helpers ----------
+\newcommand{\Opt}{\textsc{Opt}}
+\newcommand{\cost}{\mathrm{cost}}
+\tikzset{
+  lng/.style={fill=navy,draw=white,line width=1.2pt,text=white,font=\bfseries},
+  sht/.style={fill=orange,draw=white,line width=1.2pt,text=ink,font=\bfseries},
+  ghost/.style={fill=white,draw=navy,dashed,line width=1.2pt,text=navy,font=\bfseries},
+  job/.style={draw=navy,fill=pale,line width=1pt,minimum width=1.15cm,minimum height=0.8cm,font=\bfseries},
+  mach/.style={fill=navy,text=white,minimum width=2.5cm,minimum height=0.7cm,font=\bfseries},
+}
+% \gbar{x0}{x1}{y}{style}{label}: a job from time x0 to x1
+\newcommand{\gbar}[5]{\draw[#4] (#1,#3) rectangle (#2,#3+0.7) node[pos=.5]{#5};}
+% one highlighted statement
+\newcommand{\keybox}[2]{\tikz[baseline]\node[fill=pale,draw=navy,line width=1.3pt,rounded corners=3pt,inner sep=6pt,align=center]
+  {{\color{navy}\bfseries #1} #2};}
+% link to a topic of the course
+\newcommand{\inclass}[1]{{\small\color{navy}\textbf{In class:} #1}}
+
+\begin{document}
+
+% ======================================================================
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\input{part_tianpei}
+
+\input{part_yiming}
+
+\end{document}

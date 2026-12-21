@@ -1,0 +1,321 @@
+% Yiming's part: Opt and known algorithms, our work so far, next step, summary (slides 12-22).
+% Included by presentation.tex; do not compile this file on its own.
+
+% ======================================================================
+\section{Opt and known algorithms}
+
+\begin{frame}{Example: four jobs, one machine}
+  All four jobs arrive at time 0. \ $\lambda = 4$.
+  \vspace{3mm}
+
+  \centering
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{c@{\qquad}c@{\qquad}c}
+    \toprule
+    Job & limit $u_j$ & true time $p_j$ \\
+        & (known) & {\color{red}(hidden)} \\
+    \midrule
+    \textbf{1} & \textbf{8} & \alt<3->{{\color{red}\textbf{8}}}{?} \\
+    2 & 2 & \alt<3->{{\color{red}1}}{?} \\
+    3 & 4 & \alt<3->{{\color{red}4}}{?} \\
+    \textbf{4} & \textbf{8} & \alt<3->{{\color{red}\textbf{2}}}{?} \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{3mm}
+  \only<1| handout:0>{\phantom{Jobs 1 and 4 look the same.}}%
+  \only<2| handout:0>{Jobs 1 and 4 look the same.}%
+  \only<3->{Job 1 needs 8. \ Job 4 needs only 2: \ a factor $\lambda = 4$.}
+\end{frame}
+
+% ======================================================================
+\begin{frame}{Example: three schedules}
+  % each row: title, bar with the cost on its right, completion times below the bar
+  \begin{tikzpicture}[x=0.5cm,y=1cm]
+    \node[anchor=west,font=\bfseries] at (-0.1,5.15) {FCFS (order of arrival)};
+    \gbar{0}{8}{4.1}{lng}{1}\gbar{8}{9}{4.1}{lng}{2}\gbar{9}{13}{4.1}{lng}{3}\gbar{13}{15}{4.1}{sht}{4}
+    \foreach \t in {8,9,13,15} \node[gray,font=\footnotesize] at (\t,3.85) {\t};  % completion times
+    \node[anchor=west,inner sep=2pt] (c1) at (15.5,4.5) {$\sum C_j = \mathbf{45}$};
+    \onslide<2->{
+      \node[anchor=west,font=\bfseries] at (-0.1,3.25) {Shortest limit first};
+      \gbar{0}{1}{2.2}{lng}{2}\gbar{1}{5}{2.2}{lng}{3}\gbar{5}{13}{2.2}{lng}{1}\gbar{13}{15}{2.2}{sht}{4}
+      \foreach \t in {1,5,13,15} \node[gray,font=\footnotesize] at (\t,1.95) {\t};
+      \node[anchor=west,inner sep=2pt] (c2) at (15.5,2.6) {$\sum C_j = \mathbf{34}$};
+    }
+    \onslide<3->{
+      \node[anchor=west,font=\bfseries] at (-0.1,1.35) {\Opt{} (shortest true time first)};
+      \gbar{0}{1}{0.3}{lng}{2}\gbar{1}{3}{0.3}{sht}{4}\gbar{3}{7}{0.3}{lng}{3}\gbar{7}{15}{0.3}{lng}{1}
+      \foreach \t in {1,3,7,15} \node[gray,font=\footnotesize] at (\t,0.05) {\t};
+      \node[anchor=west,inner sep=2pt] (c3) at (15.5,0.7) {$\sum C_j = \mathbf{26}$};
+    }
+    \onslide<4->{
+      \node[anchor=north east,red,font=\small,inner sep=2pt] at (c1.south east) {$1.73 \times$ \Opt};
+      \node[anchor=north east,red,font=\small,inner sep=2pt] at (c2.south east) {$1.31 \times$ \Opt};
+    }
+  \end{tikzpicture}
+
+  \vspace{3mm}
+  \onslide<4->{Using the limits helps, but a problem remains.}
+\end{frame}
+
+% ======================================================================
+\begin{frame}{Why is Opt simple here?}
+  \begin{itemize}\setlength{\itemsep}{3mm}
+    \item<1-> \Opt{} knows the \textbf{true running times} (the ground truth).
+    \item<2-> All jobs arrive at time 0, so \Opt{} runs the \textbf{shortest first}. Sorting is enough.
+    \item<3-> The online algorithm can sort only by the \textbf{limits},\\
+              and a limit can be wrong by a factor $\lambda$.
+  \end{itemize}
+  \vspace{3mm}
+
+  % the two sorted orders of the example on the previous slides
+  {\centering
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{@{}l@{\qquad}c@{\quad}c@{\quad}c@{\quad}c@{\qquad}l@{}}
+    \uncover<2->{\Opt{} sorts by true time:} & \uncover<2->{1} & \uncover<2->{2} & \uncover<2->{4} & \uncover<2->{8} & \\
+    \uncover<3->{Online sorts by limit:} & \uncover<3->{2} & \uncover<3->{4} &
+      \uncover<3->{{\color{red}\textbf{8}}} & \uncover<3->{{\color{red}\textbf{8}}} & \uncover<3->{{\color{red}which first?}} \\
+  \end{tabular}\par}
+
+  \vspace{4mm}
+  \onslide<4->{{\small With arrivals, computing \Opt{} is NP-hard, as for bin packing.
+    But \Opt{} is only our benchmark: we never run it.}}
+\end{frame}
+
+% ======================================================================
+\begin{frame}{Known algorithms: what do they use?}
+  \small
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \textbf{Algorithm} & \textbf{It uses} & \textbf{c.r.} \\
+    \midrule
+    FCFS (real clusters) & nothing & unbounded \\
+    Shortest limit first & limits & unbounded \\
+    \uncover<2->{Delayed SPT {\color{gray}[HV 96]}} & \uncover<2->{exact times} & \uncover<2->{$2$, best possible} \\
+    \uncover<3->{Round Robin {\color{gray}[MPT 94]}} & \uncover<3->{preemption} & \uncover<3->{$2$ \ (all jobs at time 0)} \\
+    \uncover<3->{Any algorithm {\color{gray}[J+ 25]}} & \uncover<3->{nothing} & \uncover<3->{no constant} \\
+    \midrule
+    \uncover<4->{\textbf{Our setting}} & \uncover<4->{\textbf{limits, factor $\boldsymbol{\lambda}$}} & \uncover<4->{{\color{red}\textbf{?}}} \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{2mm}
+  {\scriptsize\color{gray} All results are for one machine.\\ HV: Hoogeveen, Vestjens. \ MPT: Motwani, Phillips, Torng. \ J+: J\"ager et al.}
+\end{frame}
+
+% ======================================================================
+\section{Our work so far (in progress)}
+
+\begin{frame}{Lower bound: jobs that look the same}
+  All jobs arrive at time 0 with the \textbf{same limit} 4. \ ($\lambda = 4$)\\
+  {\color{navy}\textbf{Long}} jobs need 4. \ {\color{orange!85!black}\textbf{Short}} jobs need 1.
+  \vspace{1mm}
+
+  \centering
+  % same layout as the three schedules: cost on the right, completion times below the bar
+  \begin{tikzpicture}[x=0.52cm,y=1cm]
+    \onslide<2->{
+      \node[anchor=east,font=\bfseries] at (-0.2,2.05) {Online};
+      \gbar{0}{4}{1.7}{lng}{long}\gbar{4}{8}{1.7}{lng}{long}
+      \foreach \i in {8,9,10,11} {\gbar{\i}{\i+1}{1.7}{sht}{}}
+      \foreach \t in {4,8,9,10,11,12} \node[gray,font=\footnotesize] at (\t,1.45) {\t};
+      \node[anchor=west,inner sep=2pt] at (12.4,2.05) {$\sum C_j = \mathbf{54}$};
+    }
+    \onslide<3->{
+      \node[anchor=east,font=\bfseries] at (-0.2,0.65) {\Opt};
+      \foreach \i in {0,1,2,3} {\gbar{\i}{\i+1}{0.3}{sht}{}}
+      \gbar{4}{8}{0.3}{lng}{long}\gbar{8}{12}{0.3}{lng}{long}
+      \foreach \t in {1,2,3,4,8,12} \node[gray,font=\footnotesize] at (\t,0.05) {\t};
+      \node[anchor=west,inner sep=2pt] at (12.4,0.65) {$\sum C_j = \mathbf{30}$};
+    }
+  \end{tikzpicture}
+
+  \vspace{2mm}
+  \onslide<3->{$54 / 30 = 1.8$.} \onslide<4->{With more jobs, the ratio tends to $\sqrt{\lambda} = 2$.}
+
+  \vspace{2mm}
+  \onslide<4->{\keybox{Known {\normalfont[AC 26]}.}{Every deterministic algorithm\\ has competitive ratio at least $\sqrt{\lambda}$.}}
+
+  \vspace{0.5mm}
+  \onslide<4->{{\scriptsize AC: Ayalon, Cohen 2026, for jobs that all arrive at time 0. Our setting contains this case.\par}}
+\end{frame}
+
+% ======================================================================
+\begin{frame}{Starting at once can be very bad}
+  \centering
+  % long job: 8, short jobs: 1 each; cost on the right, completion times below the bar
+  \begin{tikzpicture}[x=0.5cm,y=1cm,>=Stealth]
+    \node[anchor=east,font=\bfseries] at (-0.2,2.25) {Never idle};
+    \gbar{0}{8}{1.9}{lng}{long job}
+    \node[gray,font=\footnotesize] at (8,1.65) {8};
+    \onslide<2->{
+      \draw[->,red,line width=2pt] (0.4,3.4) -- (0.4,2.7);
+      \node[anchor=west,red,font=\bfseries] at (0.6,3.15) {short jobs arrive just after};
+      \foreach \i in {8,9,10,11} {\gbar{\i}{\i+1}{1.9}{sht}{}}
+      \foreach \t in {9,10,11,12} \node[gray,font=\footnotesize] at (\t,1.65) {\t};
+      \node[anchor=west,inner sep=2pt] at (12.4,2.25) {$\sum C_j = \mathbf{50}$};
+    }
+    \onslide<3->{
+      \node[anchor=east,font=\bfseries] at (-0.2,0.65) {\Opt};
+      \foreach \i in {0,1,2,3} {\gbar{\i+0.2}{\i+1.2}{0.3}{sht}{}}
+      \gbar{4.2}{12.2}{0.3}{lng}{long job}
+      \foreach \t in {1,2,3,4,12} \node[gray,font=\footnotesize] at (\t+0.2,0.05) {\t};
+      \node[anchor=west,inner sep=2pt] at (12.4,0.65) {$\sum C_j \approx \mathbf{22}$};
+    }
+  \end{tikzpicture}
+
+  \vspace{1.5mm}
+  \onslide<3->{$50 / 22 \approx 2.3$.} \onslide<4->{Longer job, more short jobs: the ratio grows.}
+
+  \vspace{1.5mm}
+  \onslide<4->{\keybox{Observation.}{A rule that never idles has an\\ \textbf{unbounded} competitive ratio.}}
+
+  \vspace{1.5mm}
+  \onslide<5->{This covers FCFS and shortest limit first,\\ \textbf{even if the true times are known}.}
+\end{frame}
+
+% ======================================================================
+\begin{frame}{Idea: wait, but not too long}
+  Take the job with the smallest limit.\\ Start it only when the time is \ $t \ge \alpha \cdot u_j$.
+
+  \vspace{0.5mm}
+  {\small Example: $\alpha = 1/2$. \ A job with limit 8 starts at time 4 or later.}
+
+  \vspace{0.5mm}
+  \onslide<2->{\inclass{ski rental. Waiting is renting, starting is buying.}}
+  \vspace{1mm}
+
+  % worst ratios: a short job waits 1 + alpha*lambda, a started job blocks 1 + 1/alpha
+  \centering
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{c@{\qquad}c@{\qquad}c}
+    \toprule
+    $\alpha$ & a short job waits & a started job blocks \\
+    \midrule
+    \uncover<3->{$1$} & \uncover<3->{{\color{red}$\boldsymbol{1 + \lambda}$}} & \uncover<3->{$2$} \\
+    \uncover<4->{$1/\lambda$} & \uncover<4->{$2$} & \uncover<4->{{\color{red}$\boldsymbol{1 + \lambda}$}} \\
+    \uncover<5->{$\boldsymbol{1/\sqrt{\lambda}}$} & \uncover<5->{$\boldsymbol{1 + \sqrt{\lambda}}$} & \uncover<5->{$\boldsymbol{1 + \sqrt{\lambda}}$} \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{2mm}
+  \onslide<6->{\keybox{Conjecture.}{With $\alpha = 1/\sqrt{\lambda}$ the rule is\\ $(1 + \sqrt{\lambda})$-competitive.}}
+\end{frame}
+
+% ======================================================================
+\begin{frame}{Experiment: the worst ratio we found}
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=8.3cm,height=5.3cm,ymode=log,axis lines=left,clip=false,
+        xmin=-0.08,xmax=1.08,ymin=2,ymax=400,
+        xtick={0,0.25,0.5,0.75,1},
+        xticklabels={$1$,$\lambda^{-1/4}$,$\mathbf{1/\sqrt{\lambda}}$,$\lambda^{-3/4}$,$1/\lambda$},
+        ytick={3,5,9,17,65,257},yticklabels={3,5,9,17,65,257},
+        ymajorgrids,grid style={gray!35},
+        xlabel={$\leftarrow$ waits longer \quad\ threshold $\alpha$ \quad\ starts earlier $\rightarrow$},ylabel={worst ratio},
+        tick label style={font=\small},label style={font=\small},
+        legend style={draw=none,font=\small,at={(1.03,0.5)},anchor=west},
+        legend cell align=left]
+      \addplot[navy,line width=1.8pt,mark=*] coordinates {(0,257) (0.25,65) (0.5,17) (0.75,62.98) (1,227.75)};
+      \addplot[red,line width=1.8pt,mark=square*] coordinates {(0,65) (0.25,23.63) (0.5,9) (0.75,23.36) (1,62.96)};
+      \addplot[orange,line width=1.8pt,mark=triangle*] coordinates {(0,17) (0.25,9) (0.5,5) (0.75,8.96) (1,16.86)};
+      \addplot[gray,line width=1.8pt,mark=diamond*] coordinates {(0,5) (0.25,3.83) (0.5,3) (0.75,3.82) (1,4.99)};
+      \legend{$\lambda = 256$,$\lambda = 64$,$\lambda = 16$,$\lambda = 4$}
+    \end{axis}
+  \end{tikzpicture}
+
+  {\small One machine. Adversarial and random inputs. Exact \Opt.\par}
+
+  \vspace{1mm}
+  \onslide<2->{Best at $\alpha = 1/\sqrt{\lambda}$. The worst ratio there is $1 + \sqrt{\lambda}$: \ 3, 5, 9, 17.}
+
+  \onslide<3->{{\small\color{navy}\textbf{In progress:} a proof. An experiment is not an upper bound.}}
+\end{frame}
+
+% ======================================================================
+\section{Next step}
+
+\begin{frame}{Next step: machines are not the same}
+  \begin{itemize}
+    \item<1-> Real clusters mix machines: CPU and GPU nodes, old and new cloud instance types.
+  \end{itemize}
+  \vspace{1mm}
+  \centering
+  \onslide<2->{
+  \begin{tikzpicture}[x=0.58cm,y=1cm]
+    \node[anchor=east,font=\bfseries] at (-0.3,1.95) {CPU node};
+    \node[anchor=east,font=\bfseries] at (-0.3,0.75) {GPU node};
+    \gbar{0}{4}{1.6}{lng}{job A}
+    \gbar{0}{4}{0.4}{lng}{job A}
+    \onslide<3->{
+      \gbar{5}{13}{1.6}{sht}{job B}
+      \gbar{5}{6}{0.4}{sht}{B}
+      \node[anchor=west,red,font=\bfseries] at (6.2,0.75) {8 times faster};
+    }
+  \end{tikzpicture}}
+
+  \vspace{1mm}
+  \begin{itemize}
+    \item<4-> \textbf{Running time = size / speed.}\\
+              {\small Job B has size 8. \ CPU: speed 1, time 8. \ GPU: speed 8, time 1.}
+    \item<5-> The speed $s_{ij}$ of job $j$ on machine $i$ is known.\\ The size $p_j$ is still hidden.
+  \end{itemize}
+\end{frame}
+
+% ======================================================================
+\begin{frame}{A new decision: which machine?}
+  \centering
+  % new job: size 6. Slow machine, speed 1: time 6. Fast machine, speed 4: time 1.5.
+  % The fast machine is free somewhere between time 3 and time 9.
+  % One click per step: 1 the situation, 2 option 1, 3 option 2, 4 the question, 5 the open question.
+  \begin{tikzpicture}[x=0.7cm,y=1cm,>=Stealth]
+    \node[anchor=east,font=\bfseries] at (-0.2,2.25) {Fast};
+    \node[anchor=east,font=\bfseries] at (-0.2,0.65) {Slow};
+    \gbar{0}{3}{1.9}{lng}{busy}
+    \draw[pattern=north east lines,pattern color=navy,draw=navy,line width=1pt] (3,1.9) rectangle (9,2.6);
+    \node[fill=white,inner sep=2pt,font=\small] at (6,2.25) {ends somewhere here};
+    \foreach \t in {3,9} \node[gray,font=\footnotesize] at (\t,1.65) {\t};
+    \draw[->,red,line width=2pt] (1,3.6) -- (1,2.8);
+    \node[anchor=west,red,font=\bfseries] at (1.2,3.35) {a new job arrives (time 1)};
+    \onslide<2->{
+      \gbar{1}{7}{0.3}{sht}{1: slow machine, now}
+      \node[gray,font=\footnotesize] at (7,0.05) {7};
+    }
+    \onslide<3->{
+      \gbar{9}{10.5}{1.9}{sht}{2}
+      \node[gray,font=\footnotesize] at (10.5,1.65) {10.5};
+      \node[anchor=west,font=\bfseries] at (10.6,2.25) {wait};
+    }
+  \end{tikzpicture}
+
+  \vspace{2mm}
+  {\small\renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}l@{\quad}l@{\quad}l@{}}
+    \uncover<2->{\textbf{1.} Slow machine, now:} & \uncover<2->{takes 6,} & \uncover<2->{done at 7.} \\
+    \uncover<3->{\textbf{2.} Fast machine, later:} & \uncover<3->{takes 1.5,} & \uncover<3->{done between 4.5 and 10.5.} \\
+  \end{tabular}\par}
+
+  \vspace{2mm}
+  \onslide<4->{\textbf{The slow machine now, or the fast one later?}}
+
+  \vspace{1mm}
+  \onslide<5->{{\small\color{navy}\textbf{Open question:} how do the speeds change the competitive ratio?}}
+\end{frame}
+
+% ======================================================================
+\section{Conclusion}
+
+\begin{frame}{Summary}
+  \begin{itemize}\setlength{\itemsep}{2.5mm}
+    \item<1-> \textbf{What:} schedule jobs online when we know only their time limits. Minimize $\sum_j C_j$.
+    \item<2-> \textbf{Why:} real clusters work this way; limits are weak hints.
+    \item<3-> \textbf{So far:} start a job only at time $u_j / \sqrt{\lambda}$.\\
+              Experiments: $1 + \sqrt{\lambda}$. \ Known lower bound: $\sqrt{\lambda}$.
+    \item<4-> \textbf{Next step:} the proof; then machines with different speeds.
+    \item<5-> \textbf{Further:} try a dynamic $\alpha$, instead of the fixed $1/\sqrt{\lambda}$.
+  \end{itemize}
+  \vspace{2mm}
+  \centering
+  \onslide<5->{{\color{navy}\bfseries\Large Thank you. \ Questions?}}
+\end{frame}
